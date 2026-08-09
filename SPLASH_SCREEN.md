@@ -1,544 +1,153 @@
-# BoundlessWrite Splash Screen
+# BoundlessWrite Splash Screen & Brand Mark
 
-**Status**: ✅ Implemented and integrated  
-**Design Source**: BoundlessWrite Splash.dc.html  
-**Framework**: Flutter with Canvas animations
-
----
-
-## Overview
-
-The splash screen is the first visual experience when users launch BoundlessWrite. It displays:
-
-1. **Animated Progress Bar** - Fills over 6 seconds
-2. **Status Messages** - Updates through initialization sequence
-3. **Logo Animation** - Fades in at 70% progress with slide-up effect
-4. **Particle Effects** - Subtle animated background
-5. **Dark Professional Theme** - Radial gradient with purple/blue accents
+**Status**: ✅ Implemented and integrated
+**Framework**: Flutter with Canvas animations (no image assets needed at runtime)
 
 ---
 
-## Design Specifications
+## The Boundless Mark
 
-### Color Scheme
+The logo is a **Möbius-style infinity: a lemniscate drawn as one continuous
+ribbon that turns over on itself**. Through the right loop the band shows its
+front face — a violet → blue gradient. Rounding the far-left tip it twists
+edge-on at two fold cusps and shows its **shadowed back face** between them,
+like a page caught mid-turn, then closes *over* its own line at the center
+crossing (the under-strand visibly passes beneath). Boundless pages, one
+endless sheet.
+
+On the splash screen the mark **writes itself**: an ink stroke traces the
+infinity from the center outward, dives *underneath* its own earlier stroke at
+the crossing, turns over live as it rounds the left tip, and closes the loop
+over the top.
+
+### Brand palette
+
+| Token | Hex | Use |
+|-------|-----|-----|
+| Violet | `#A78BFA` | Gradient start, accents |
+| Blue | `#6EA8FF` | Gradient end |
+| Back deep | `#1A1440` | Shading target for the band's back face |
+| Ink highlight | `#F5F3FF` | Pen-tip glow |
+| Field top | `#0D0A24` | Background gradient center |
+| Field bottom | `#050308` | Background gradient edge |
+| Text | `#EEF0F5` | "BOUNDLESS" |
+| Text muted | `#9BA3BC` | "WRITE" |
+| Text faint | `#C6CCDE` | Status line, tap hint (via alpha-tinted literals) |
+
+All tokens live in `BoundlessBrand` (`bwe_ui/lib/widgets/boundless_logo.dart`).
+
+### Assets
+
 ```
-Primary Gradient:
-  - Center: #0C0820 (dark purple)
-  - Edge: #050308 (almost black)
+bwe_ui/assets/branding/
+├── boundless_mark.svg           # The mark alone, transparent background
+├── boundless_write_lockup.svg   # Mark + wordmark + tagline on dark card
+└── README.md                    # Brand usage notes
 
-Accent Colors:
-  - Purple: #A78BFA
-  - Blue: #6EA8FF
-  - Text: #EEF0F5
-
-Status Bar Gradient:
-  - Start: #A78BFA (purple)
-  - End: #6EA8FF (blue)
+bwe_ui/assets/icons/
+├── icon-1024.png                # App icons (squircle, dark field, glowing mark)
+├── icon-512.png
+└── icon-192.png
 ```
 
-### Timeline (6 seconds total)
-
-| Time | Status | Progress |
-|------|--------|----------|
-| 0s | INITIALIZING ENGINE | 0% |
-| 1.3s | CALIBRATING CORE | 22% |
-| 2.8s | LOADING DOCUMENT MATRIX | 46% |
-| 4.3s | COMPOSING WORKSPACE | 72% |
-| 5.8s | READY | 97% |
-| 4.2s → | Logo fade-in & slide | (parallel to progress) |
-| 6s → | Complete → Home Screen | 100% |
-
-### Animations
-
-**Progress Bar**:
-- Linear animation: 0% → 100% over 6 seconds
-- Smooth easing for natural feel
-- Color transition: Purple → Blue
-
-**Logo (BoundlessWrite)**:
-- Fade in: Opacity 0 → 1 (1 second)
-- Slide up: Offset (0, 1) → (0, 0)
-- Starts at 70% progress (4.2 seconds)
-- Parallels completion animation
-
-**Status Text**:
-- Updates every 50ms based on progress
-- Smooth transitions between states
-
-**Particle Effects**:
-- Expanding concentric circles
-- Radial lines emanating from center
-- Fade in/out based on progress
-- Subtle opacity for polish
+The Flutter widget `BoundlessLogo` paints the identical geometry at any size —
+the SVGs/PNGs exist for external use (desktop launcher, stores, README).
 
 ---
 
-## File Structure
+## Splash Sequence (6 seconds, tap to skip)
 
-```
-lib/screens/
-├── splash_screen.dart        # Main splash implementation
-│   ├── SplashScreen (StatefulWidget)
-│   ├── _SplashScreenState (animations)
-│   └── ParticlePainter (Canvas animations)
+| Progress | What happens |
+|----------|--------------|
+| 0–3% | Ink dot appears at the center |
+| 3–62% | The pen traces the infinity; glowing tip leads the stroke; it dives under itself at the crossing, turns over around the left tip, and closes the loop over the top |
+| 56–76% | "BOUNDLESS WRITE" wordmark fades in and slides up |
+| 66–86% | "UNIVERSAL DOCUMENT ENGINE" tagline fades in |
+| 62–100% | The finished mark breathes with a soft halo pulse |
+| 100% | `onComplete` fires; `main.dart` crossfades to the editor |
 
-lib/main.dart                 # Updated with splash integration
-  ├── AppEntry (router)
-  └── BWEApp (root)
+Boot status line under the progress bar:
 
-pubspec.yaml                  # Updated with fonts
-```
+| Progress | Status |
+|----------|--------|
+| 0% | INITIALIZING ENGINE |
+| 22% | CALIBRATING CORE |
+| 46% | LOADING DOCUMENT MATRIX |
+| 72% | COMPOSING WORKSPACE |
+| 97% | READY |
 
----
-
-## Implementation Details
-
-### SplashScreen Widget
-
-```dart
-SplashScreen(
-  onComplete: callback,          // Called when splash finishes
-  duration: Duration(seconds: 6), // Customizable duration
-)
-```
-
-### Key Classes
-
-**SplashScreen** (StatefulWidget)
-- Main entry point for splash screen
-- Manages animation lifecycle
-- Handles completion callback
-
-**_SplashScreenState**
-- `_progressController` - Drives the progress bar animation
-- `_logoController` - Drives the logo fade-in and slide
-- `_statusTimer` - Updates status text every 50ms
-- `_statusSteps` - Progress points with status messages
-
-**ParticlePainter** (CustomPainter)
-- Draws canvas-based particle effects
-- Concentric circles expanding with progress
-- Radial lines from center
-- Opacity linked to progress
-
-### Animation Controllers
-
-```dart
-// Progress Bar: 0% → 100% over 6 seconds
-_progressController = AnimationController(
-  duration: Duration(seconds: 6),
-  vsync: this,
-);
-
-// Logo: Fade in + slide at 70% progress
-_logoController = AnimationController(
-  duration: Duration(seconds: 1),
-  vsync: this,
-);
-```
+Ambient layer: 44 drifting, twinkling ink motes (deterministic seed, seamless
+8-second loop, whole-cycle frequencies so the loop never jumps).
 
 ---
 
-## Customization
+## Implementation
 
-### Change Duration
+```
+bwe_ui/lib/widgets/boundless_logo.dart
+├── BoundlessBrand          # palette constants
+├── BoundlessLogo           # widget: width, progress (0-1), tipGlow, halo
+├── BoundlessWordmark       # "BOUNDLESS WRITE" row
+└── BoundlessLogoPainter    # CustomPainter, cached sampled geometry
+
+bwe_ui/lib/screens/splash_screen.dart
+├── SplashScreen            # onComplete callback, configurable duration
+├── _BootProgress           # status text + gradient progress bar
+└── _ParticleFieldPainter   # ambient ink motes
+
+bwe_ui/lib/main.dart        # AnimatedSwitcher crossfade splash → HomeScreen
+```
+
+### Geometry (mirrored in `assets/branding` generator)
+
+- Curve: lemniscate of Bernoulli, `x = cos t/(1+sin²t)`, `y = 1.3·sin t·cos t/(1+sin²t)`
+- Möbius turn: band rotation `φ(u) = 2π·smoothstep((u−0.60)/0.30)` — the ribbon
+  turns fully over across the left tip; visible width is the projection
+  `0.13 + 0.87·|cos φ|^1.5`, times a mild 45° broad-nib modulation
+- Fold cusps: the centerline sways `−0.075·sin φ` perpendicular to travel
+  while turning, so each edge-on pinch forms a switchback cusp
+- Back face: samples where `cos φ < 0` blend toward `#1A1440`, darkest in the
+  fold creases and lighter at the apex over the tip
+- Weave: the first/last 0.42 rad of the trace form the *over* strand at the
+  crossing; under-strand samples inside that band (+0.05 clearance) are
+  omitted, so the gap is pure geometry — no masks, no blend modes
+- 360 samples, computed once and cached
+
+### Using the logo elsewhere
 
 ```dart
-SplashScreen(
-  onComplete: _onSplashComplete,
-  duration: const Duration(seconds: 8), // Longer splash
-)
+// Static mark, e.g. in an About dialog:
+const BoundlessLogo(width: 120)
+
+// Wordmark row:
+const BoundlessWordmark(size: 20)
 ```
 
-### Customize Status Messages
+### Customization
 
-Edit `_statusSteps` in `splash_screen.dart`:
-
-```dart
-final List<MapEntry<double, String>> _statusSteps = [
-  const MapEntry(0.0, 'INITIALIZING ENGINE'),
-  const MapEntry(0.22, 'CALIBRATING CORE'),
-  const MapEntry(0.46, 'LOADING DOCUMENT MATRIX'),
-  const MapEntry(0.72, 'COMPOSING WORKSPACE'),
-  const MapEntry(0.97, 'READY'),
-];
-```
-
-**Format**:
-- Key (0.0-1.0): Progress percentage when status appears
-- Value: Status text to display
-
-### Change Colors
-
-Update color constants in `_SplashScreenState`:
-
-```dart
-// Progress bar colors
-Color _buildProgressColor(double progress) {
-  if (progress < 0.5) {
-    return const Color(0xFFA78BFA); // Change this
-  } else {
-    return const Color(0xFF6EA8FF); // Or this
-  }
-}
-
-// Background gradient in build()
-gradient: RadialGradient(
-  colors: [
-    const Color(0xFF0C0820), // Change center
-    const Color(0xFF050308), // Change edge
-  ],
-),
-```
-
-### Disable Splash Screen
-
-In `lib/main.dart`, modify `AppEntry`:
-
-```dart
-@override
-Widget build(BuildContext context) {
-  // return SplashScreen(...);  // Commented out
-  return const HomeScreen();     // Skip directly to home
-}
-```
-
-### Skip Splash with Button
-
-Add a "Skip" button in `SplashScreen.build()`:
-
-```dart
-Positioned(
-  top: 20,
-  right: 20,
-  child: TextButton(
-    onPressed: widget.onComplete,
-    child: const Text('Skip'),
-  ),
-)
-```
-
----
-
-## Adding Fonts
-
-The splash screen uses JetBrains Mono font. To add it:
-
-### 1. Download Font
-
-Download JetBrains Mono from: https://www.jetbrains.com/lp/mono/
-
-### 2. Add to Project
-
-Create `assets/fonts/` directory and place these files:
-
-```
-assets/fonts/
-├── JetBrainsMono-Regular.ttf
-├── JetBrainsMono-Bold.ttf
-└── JetBrainsMono-Light.ttf
-```
-
-### 3. Update pubspec.yaml
-
-Already done! Font is configured in `flutter:` section:
-
-```yaml
-fonts:
-  - family: JetBrainsMono
-    fonts:
-      - asset: assets/fonts/JetBrainsMono-Regular.ttf
-      - asset: assets/fonts/JetBrainsMono-Bold.ttf
-        weight: 700
-      - asset: assets/fonts/JetBrainsMono-Light.ttf
-        weight: 300
-```
-
-### 4. Use in App
-
-```dart
-Text(
-  'BOUNDLESSWRITE',
-  style: TextStyle(
-    fontFamily: 'JetBrainsMono',
-    fontWeight: FontWeight.bold,
-  ),
-)
-```
+- **Duration**: `SplashScreen(onComplete: ..., duration: Duration(seconds: 8))`
+- **Status copy**: edit `_statusSteps` in `splash_screen.dart`
+- **Palette**: edit `BoundlessBrand` for the mark gradient, back face,
+  background, wordmark, and progress-bar fill; the tagline, status/hint text,
+  and glow shadows use fixed alpha-tinted literals in `splash_screen.dart`
+  and `boundless_logo.dart`
+- **Skip**: any tap fast-forwards the animation to completion
+- **Reduced motion**: when the platform requests reduced animations, the whole
+  sequence compresses to ~0.9 s automatically
 
 ---
 
 ## Testing
 
-### Test Splash Screen
+`bwe_ui/test/widget_test.dart` covers:
 
-```bash
-# Run app with verbose output
-flutter run -v
+1. Branding renders during boot (logo, wordmark, tagline, skip hint)
+2. Status sequence advances (`LOADING DOCUMENT MATRIX` at 3 s)
+3. `onComplete` fires after the full duration
+4. Tap-to-skip completes early
 
-# Watch logs for splash initialization
-# Should see status messages transitioning
-```
-
-### Test Animations
-
-1. **Progress Bar**
-   - Should fill smoothly over 6 seconds
-   - Color should transition purple → blue
-
-2. **Logo**
-   - Should fade in at ~4.2 seconds
-   - Should slide up from bottom
-   - Should be fully opaque by 5.3 seconds
-
-3. **Status Text**
-   - Should update at progress points
-   - All 5 statuses should appear in order
-
-4. **Particles**
-   - Should see expanding circles and rays
-   - Effects should fade as progress increases
-
-### Debug Mode
-
-Add to `_SplashScreenState`:
-
-```dart
-@override
-void initState() {
-  super.initState();
-  // ... existing code ...
-
-  // Debug: Print progress updates
-  _progressController.addListener(() {
-    print('Progress: ${(_progressController.value * 100).toStringAsFixed(1)}%');
-  });
-}
-```
+Run with `flutter test`.
 
 ---
 
-## Performance
-
-### Optimization Tips
-
-1. **Canvas Painting**
-   - ParticlePainter only repaints when progress changes
-   - Uses `shouldRepaint` to prevent unnecessary draws
-
-2. **Animation Controllers**
-   - Disposed properly in `dispose()`
-   - Prevents memory leaks
-
-3. **Status Updates**
-   - Timer runs every 50ms (not every frame)
-   - Only updates state if status changes
-
-4. **Frame Rate**
-   - Smooth 60 FPS animations
-   - Canvas painting is GPU-accelerated
-
-### Size & Performance
-
-- **File Size**: ~5KB (splash_screen.dart)
-- **Memory**: Minimal (animations only, no images)
-- **Rendering**: GPU-accelerated canvas
-- **Load Time**: ~500ms (includes animations)
-
----
-
-## Accessibility
-
-### Current Implementation
-
-- Text is large and readable
-- High contrast colors (light text on dark background)
-- No color-only information conveyed
-- Animations are smooth (not jarring)
-
-### Improvements
-
-Add support for reduced motion:
-
-```dart
-final mediaQuery = MediaQuery.of(context);
-if (mediaQuery.disableAnimations) {
-  // Skip splash or speed it up
-  _progressController.duration = Duration(milliseconds: 1000);
-}
-```
-
----
-
-## Related Design Files
-
-- **Original Design**: `/home/boundless-ai-dev/Downloads/BoundlessWrite Splash.dc.html`
-  - Two concept options (Singularity Core vs BW Monogram)
-  - Interactive canvas animations
-  - Particle physics simulation
-
-- **Our Implementation**: Uses Option 1a (Singularity Core) concept
-  - Simplified for Flutter compatibility
-  - Responsive design
-  - Customizable animations
-
----
-
-## Future Enhancements
-
-### Phase 2 Ideas
-
-1. **Sound Design**
-   - Subtle audio effects on completion
-   - Particle collision sounds
-
-2. **Variant Options**
-   - Switch between Option 1a and 1b designs
-   - User preference storage
-
-3. **Persistent Splash**
-   - Keep splash visible while loading documents
-   - Show real-time initialization progress
-
-4. **Custom Branding**
-   - Make splash theme customizable
-   - Support dark/light mode variants
-
-5. **Advanced Particles**
-   - Use `flutter_shaders` for GPU particle effects
-   - More complex physics simulations
-
----
-
-## Troubleshooting
-
-### Splash doesn't appear
-
-1. **Check AppEntry widget**
-   - Verify `_showSplash` starts as `true`
-   - Confirm `onComplete` callback is set
-
-2. **Check splash_screen.dart import**
-   - Verify import in `main.dart`
-   - File should be at `lib/screens/splash_screen.dart`
-
-3. **Check AnimationControllers**
-   - Verify `vsync` is set correctly
-   - Confirm `addListener` calls are working
-
-### Animations are janky
-
-1. **Profile the app**
-   ```bash
-   flutter run --profile
-   ```
-
-2. **Check ParticlePainter**
-   - Verify `shouldRepaint` logic
-   - Reduce particle count if needed
-
-3. **Check device performance**
-   - May need to reduce animation complexity on older devices
-
-### Text is cut off
-
-1. **Check layout constraints**
-   - Verify `SizedBox` width/height
-   - Ensure `Center` is not constrained
-
-2. **Check text overflow**
-   ```dart
-   Text(
-     'BOUNDLESSWRITE',
-     overflow: TextOverflow.ellipsis,
-   )
-   ```
-
-### Fonts not loading
-
-1. **Verify file paths**
-   ```bash
-   ls assets/fonts/
-   # Should show: JetBrainsMono-*.ttf
-   ```
-
-2. **Run pub get**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Clean and rebuild**
-   ```bash
-   flutter clean
-   flutter pub get
-   flutter run
-   ```
-
----
-
-## Code Examples
-
-### Skip Splash Programmatically
-
-```dart
-class _AppEntryState extends State<AppEntry> {
-  @override
-  void initState() {
-    super.initState();
-    // Skip splash after 3 seconds instead of 6
-    Future.delayed(const Duration(seconds: 3), () {
-      setState(() {
-        _showSplash = false;
-      });
-    });
-  }
-}
-```
-
-### Custom Splash with Logo
-
-```dart
-SplashScreen(
-  onComplete: () {
-    Navigator.of(context).pushReplacementNamed('/home');
-  },
-  duration: const Duration(seconds: 8),
-)
-```
-
-### Store Splash Preference
-
-```dart
-// Skip splash on subsequent launches
-final prefs = await SharedPreferences.getInstance();
-if (prefs.getBool('skipSplash') ?? false) {
-  return const HomeScreen();
-}
-
-// After first launch, remember choice
-prefs.setBool('skipSplash', true);
-```
-
----
-
-## Summary
-
-The splash screen is a beautiful, professional introduction to BoundlessWrite featuring:
-
-✅ Smooth animations  
-✅ Professional color scheme  
-✅ Customizable status messages  
-✅ Lightweight implementation  
-✅ GPU-accelerated rendering  
-✅ Responsive design  
-✅ Accessibility-ready  
-
-**Total implementation**: ~150 lines of Dart code  
-**Integration time**: ~5 minutes  
-**Performance impact**: Negligible  
-
----
-
-**Status**: Production Ready ✅  
-**Last Updated**: 2026-06-29  
-**Next Phase**: Optional sound design and variants
+**Last Updated**: 2026-08-09

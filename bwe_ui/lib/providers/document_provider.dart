@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import '../services/native_bridge.dart';
 
@@ -215,5 +217,3 @@ class DocumentProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-import 'dart:typed_data';

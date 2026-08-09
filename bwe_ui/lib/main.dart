@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
+import 'widgets/boundless_logo.dart';
 import 'providers/document_provider.dart';
 import 'providers/formatting_provider.dart';
 
@@ -10,7 +11,7 @@ void main() {
 }
 
 class BWEApp extends StatelessWidget {
-  const BWEApp({Key? key}) : super(key: key);
+  const BWEApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -20,15 +21,15 @@ class BWEApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FormattingProvider()),
       ],
       child: MaterialApp(
-        title: 'Boundless Word Engine',
+        title: 'Boundless Write',
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+          colorScheme: ColorScheme.fromSeed(seedColor: BoundlessBrand.violet),
           useMaterial3: true,
           fontFamily: 'JetBrainsMono',
         ),
         darkTheme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.blue,
+            seedColor: BoundlessBrand.violet,
             brightness: Brightness.dark,
           ),
           useMaterial3: true,
@@ -42,7 +43,7 @@ class BWEApp extends StatelessWidget {
 }
 
 class AppEntry extends StatefulWidget {
-  const AppEntry({Key? key}) : super(key: key);
+  const AppEntry({super.key});
 
   @override
   State<AppEntry> createState() => _AppEntryState();
@@ -59,12 +60,16 @@ class _AppEntryState extends State<AppEntry> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showSplash) {
-      return SplashScreen(
-        onComplete: _completeSplash,
-        duration: const Duration(seconds: 6),
-      );
-    }
-    return const HomeScreen();
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 600),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeIn,
+      child: _showSplash
+          ? SplashScreen(
+              key: const ValueKey('splash'),
+              onComplete: _completeSplash,
+            )
+          : const HomeScreen(key: ValueKey('home')),
+    );
   }
 }
